@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luminara AR - Discover Magical Plants</title>
+    <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/AR-js-org/AR.js/aframe/build/aframe-ar.js"></script>
+    <style>
+        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; }
+        
+        #ui {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 999;
+            text-align: center;
+        }
+        
+        button {
+            padding: 12px 24px;
+            margin: 5px;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+            cursor: pointer;
+        }
+        
+        button:active { transform: scale(0.95); }
+        
+        #info {
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            margin-top: 10px;
+        }
+        
+        .rarity {
+            color: #FFD700;
+            font-weight: bold;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        #value {
+            font-size: 24px;
+            color: #4CAF50;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;">
+        <!-- Luminara Plant Container -->
+        <a-entity id="plant-container" position="0 0 0">
+            <!-- Base/Pot -->
+            <a-cylinder position="0 0 0" radius="0.15" height="0.1" color="#8B4513"></a-cylinder>
+            
+            <!-- Stem (will grow) -->
+            <a-cylinder id="stem" position="0 0.5 0" radius="0.05" height="1" color="#2E7D32"></a-cylinder>
+            
+            <!-- Glowing bulb -->
+            <a-sphere id="bulb" position="0 1 0" radius="0.2" 
+                     material="color: #00FF00; emissive: #00FF00; emissiveIntensity: 0.5"
+                     animation="property: material.emissiveIntensity; from: 0.5; to: 1.5; dir: alternate; loop: true; dur: 2000">
+            </a-sphere>
+            
+            <!-- Particle glow effect -->
+            <a-entity id="glow" position="0 1 0"
+                     particle-system="preset: default; color: #00FF00,#00FFFF; size: 2; particleCount: 50; maxAge: 2; velocityValue: 0 0.5 0; accelerationValue: 0 -0.5 0; opacity: 0.5">
+            </a-entity>
+            
+            <!-- Leaves that will appear -->
+            <a-entity id="leaves" visible="false">
+                <a-cone position="-0.2 0.7 0" radius-bottom="0.1" height="0.2" color="#4CAF50" rotation="0 0 -45"></a-cone>
+                <a-cone position="0.2 0.7 0" radius-bottom="0.1" height="0.2" color="#4CAF50" rotation="0 0 45"></a-cone>
+                <a-cone position="0 0.8 -0.2" radius-bottom="0.1" height="0.2" color="#4CAF50" rotation="-45 0 0"></a-cone>
+            </a-entity>
+        </a-entity>
+        
+        <a-marker-camera preset="hiro"></a-marker-camera>
+    </a-scene>
+    
+    <div id="ui">
+        <button onclick="water()">💧 Water</button>
+        <button onclick="feed()">✨ Light</button>
+        <button onclick="discover()">🔍 Discover New</button>
+        
+        <div id="info">
+            <div>Luminara <span class="rarity" id="rarity">Rare</span> Woodsprite</div>
+            <div id="value">Potential Value: $25</div>
+            <div style="font-size: 12px;">Growth: <span id="growth">15</span>%</div>
+        </div>
+    </div>
+    
+    <script>
+        let growthLevel = 15;
+        let plantValue = 25;
+        let rarity = 'Rare';
+        
+        function water() {
+            growthLevel = Math.min(100, growthLevel + 10);
+            updateGrowth();
+            
+            // Visual feedback
+            const stem = document.querySelector('#stem');
+            const currentHeight = parseFloat(stem.getAttribute('height'));
+            stem.setAttribute('animation', `property: height; to: ${currentHeight + 0.2}; dur: 1000`);
+            
+            // Show leaves at 50% growth
+            if (growthLevel >= 50) {
+                document.querySelector('#leaves').setAttribute('visible', true);
+            }
+        }
+        
+        function feed() {
+            // Intense glow effect
+            const bulb = document.querySelector('#bulb');
+            bulb.setAttribute('material', 'color: #00FFFF; emissive: #00FFFF; emissiveIntensity: 2');
+            
+            // Add value for good care
+            plantValue = Math.min(5000, plantValue * 1.1);
+            updateValue();
+            
+            setTimeout(() => {
+                bulb.setAttribute('material', 'color: #00FF00; emissive: #00FF00; emissiveIntensity: 0.5');
+            }, 1000);
+        }
+        
+        function discover() {
+            // Simulate discovering a new plant with rarity
+            const roll = Math.random();
+            if (roll < 0.001) {
+                rarity = 'ETHEREAL';
+                plantValue = 5000;
+                showAlert('🌟 ETHEREAL PLANT DISCOVERED! $5000 POTENTIAL! 🌟');
+            } else if (roll < 0.01) {
+                rarity = 'Mythic';
+                plantValue = 500;
+                showAlert('✨ Mythic Plant Found! $500 Potential! ✨');
+            } else if (roll < 0.05) {
+                rarity = 'Legendary';
+                plantValue = 100;
+            } else if (roll < 0.15) {
+                rarity = 'Epic';
+                plantValue = 50;
+            } else if (roll < 0.35) {
+                rarity = 'Rare';
+                plantValue = 25;
+            } else {
+                rarity = 'Common';
+                plantValue = 5;
+            }
+            
+            growthLevel = 15;
+            updateAll();
+            resetPlant();
+        }
+        
+        function updateGrowth() {
+            document.getElementById('growth').textContent = growthLevel;
+        }
+        
+        function updateValue() {
+            document.getElementById('value').textContent = `Potential Value: $${Math.floor(plantValue)}`;
+        }
+        
+        function updateAll() {
+            document.getElementById('rarity').textContent = rarity;
+            updateGrowth();
+            updateValue();
+        }
+        
+        function resetPlant() {
+            document.querySelector('#stem').setAttribute('height', '1');
+            document.querySelector('#leaves').setAttribute('visible', false);
+        }
+        
+        function showAlert(message) {
+            const alert = document.createElement('div');
+            alert.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: linear-gradient(45deg, #FFD700, #FFA500);
+                color: black;
+                padding: 20px;
+                border-radius: 10px;
+                font-size: 20px;
+                font-weight: bold;
+                z-index: 1000;
+                animation: pulse 0.5s ease;
+            `;
+            alert.textContent = message;
+            document.body.appendChild(alert);
+            
+            setTimeout(() => alert.remove(), 3000);
+        }
+        
+        // Interverse connection hint
+        console.log('Luminara AR - Powered by Interverse blockchain (coming soon!)');
+    </script>
+</body>
+</html>
